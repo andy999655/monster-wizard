@@ -106,3 +106,9 @@ input.n{width:88px;text-align:center}label{font-weight:700}
 .legend:not(.hit,.lunge,.die,.enter){animation:legend 3s linear infinite!important}
 @keyframes legend{0%,100%{filter:drop-shadow(0 0 14px #ffd166) saturate(1.4)}33%{filter:drop-shadow(0 0 16px #ff5bd8) saturate(1.6)}66%{filter:drop-shadow(0 0 16px #46e0ff) saturate(1.6)}}
 .map .gold{font-size:12px;letter-spacing:-1px}
+
+/* 최종대장 */
+.king{width:100%;margin:4px 0 10px;min-height:58px;font-size:21px;line-height:1.2;padding:8px}.king small{display:block;font-size:14px;font-weight:700}
+.three3{position:relative}.three3::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(33.33% - 1px),#120b2e 0 calc(33.33% + 2px),transparent 0 calc(66.66% - 1px),#120b2e 0 calc(66.66% + 2px),transparent 0)}
+.phs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.phs span{text-align:center;font-weight:800;font-size:15px;padding:3px;border-radius:6px;border:2px solid transparent;opacity:.45}.phs .now{opacity:1;border-color:#fff}.phs .won{opacity:.8}
+.kingcard{width:100%;display:flex;align-items:center;gap:14px;text-align:left;padding:10px 14px;background:#1a1140;flex:none}.kingcard img{height:104px;width:104px;object-fit:contain}.kingcard b{font-size:21px}.kingcard small{display:block;font-size:14px;margin:3px 0}.kingcard.lock img{filter:brightness(0) invert(.42) sepia(1) hue-rotate(215deg) saturate(2)}

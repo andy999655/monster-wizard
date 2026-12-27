@@ -1,15 +1,19 @@
 (() => {
-  const VER = '1.0.0', ONLY = window.ONLY || '', KEY = 'monster-wizard' + (ONLY ? '-' + ONLY : ''), APP = document.title, { MATH, WORDS, SENT, KMATH, HZ, KH, KHB, H, KW, byW, R, pick, shuffle } = C;
+  const VER = '1.1.0', ONLY = window.ONLY || '', KEY = 'monster-wizard' + (ONLY ? '-' + ONLY : ''), APP = document.title, { MATH, WORDS, SENT, KMATH, HZ, KH, KHB, H, KW, HG, HGW, byW, R, pick, shuffle } = C;
   const $ = (s, e = document) => e.querySelector(s), app = $('#app');
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const MON = [['젤리핑', '말랑말랑한 수정 젤리'], ['박쥐콩', '큰 귀로 뭐든 듣는 박쥐'], ['돌쿵이', '걸을 때마다 쿵쿵'], ['보라뿔', '수정 동굴의 대장'],
     ['버섯몽', '밤에만 산책하는 버섯'], ['달밤부엉', '숲에서 눈이 가장 좋음'], ['그루터기', '백 살 넘은 나무'], ['달빛늑대', '마법 숲의 대장'],
     ['유령왕자', '왕관을 아끼는 유령'], ['깡통기사', '속이 텅 빈 갑옷'], ['번개구름', '기분 따라 번쩍번쩍'], ['황금날개', '하늘성의 대장']];
-  const PLACE = ['수정 동굴', '마법 숲', '하늘성'], mimg = i => `img/m${i + 1}.webp`, bg = i => `background-image:linear-gradient(#120b2e33,#120b2e88),url(img/bg${Math.floor(i / 4) + 1}.webp)`;
+  // 12 는 최종대장. 12마리를 모두 이기면 열리고 수학, 영어, 한자 3단계로 싸운다. 별은 stars[12] 에 쌓인다
+  const KING = 12, KINGS = { e3: ['책먹는 마왕', '온 세상 책을 삼켜 버린 마법책'], k: ['꼬마 마왕', '왕관이 너무 큰 장난꾸러기'] };
+  const PLACE = ['수정 동굴', '마법 숲', '하늘성'], zone = i => Math.min(2, Math.floor(i / 4)), isBoss = i => i === KING || i % 4 === 3,
+    mi = i => i === KING ? KINGS[kid() ? 'k' : 'e3'] : MON[i], mimg = i => `img/m${i + 1}${i === KING && kid() ? 'k' : ''}.webp`,
+    bg = i => `background-image:linear-gradient(${i === KING ? '#4a062a77,#120b2eaa' : '#120b2e33,#120b2e88'}),url(img/bg${zone(i) + 1}.webp)`;
   const DAYBOX = [0, 1, 2, 4, 8, 16];
 
   /* ---------- 저장 ---------- */
-  const SUBS = ['math', 'eng', 'kor'], SN = { math: '수학', eng: '영어', kor: '한자' }, SM = { math: '얼음 마법', eng: '불 마법', kor: '바람 마법' };
+  const SUBS = ['math', 'eng', 'kor'], SN = { math: '수학', eng: '영어', kor: '한자', hg: '한글' }, SM = { math: '얼음 마법', eng: '불 마법', kor: '바람 마법' };
   const fresh = (nick, lv) => ({ nick, lv, goal: lv === 'k' ? { math: 5, eng: 5, kor: 5 } : { math: 10, eng: 10, kor: 10 }, pts: 0, xp: 0, pet: -1, stage: 0, stars: Array(12).fill(0), topic: {}, words: {}, days: {}, coupons: [],
     shop: [{ n: '게임 10분', c: 100 }, { n: '유튜브 10분', c: 100 }, { n: '주말 나들이 고르기', c: 1500 }], big: '갖고 싶은 선물' });
   let D = { v: 1, pin: '', snd: true, mus: true, cur: 0, kids: [] }, S;
@@ -48,7 +52,7 @@
   const head = t => `<div class="row"><button class="ghost" data-a="home">← 뒤로</button><h2>${t}</h2><span class="chip gold">${S.pts}점</span></div>`;
   // 휴대폰의 뒤로 단추
   history.replaceState({ r: 1 }, ''); history.pushState({ g: 1 }, '');
-  addEventListener('popstate', () => { if (view === 'home' && $('#modal').hidden) { history.back(); return; } history.pushState({ g: 1 }, ''); if (!$('#modal').hidden) { const n = $('#modal .new'); if (n) $('#modal .main').click(); else closeM(); } else if (view === 'battle') askQuit(); else home(); });
+  addEventListener('popstate', () => { if (view === 'home' && $('#modal').hidden) { history.back(); return; } history.pushState({ g: 1 }, ''); if (!$('#modal').hidden) { const n = $('#modal .new'); if (n) $('#modal .main').click(); else closeM(); } else if (view === 'battle') askQuit(); else if (view === 'read') LIB.shelf(); else home(); });
 
   /* ---------- 처음 시작, 아이 고르기 ---------- */
   let pickLv = '';
@@ -64,26 +68,27 @@
     { ...Object.fromEntries(D.kids.map((_, i) => ['k' + i, () => { D.cur = i; S = D.kids[i]; save(); home(); }])), add: () => { setTimeout(() => pin(setup)); } }); }
 
   /* ---------- 홈 ---------- */
-  const aura = i => S.stars[i] >= 5 ? 'gold3 legend' : S.stars[i] >= 3 ? 'gold3' : '';
+  const star = i => S.stars[i] || 0, aura = i => star(i) >= 5 ? 'gold3 legend' : star(i) >= 3 ? 'gold3' : '';
   const iga = s => s.replace(/(.)이\(가\)/, (_, c) => c + ((c.charCodeAt(0) - 44032) % 28 ? '이' : '가'));
   function home() {
     if (!D.pin || !S) return setup();
-    B = null; const d = today(), i = Math.min(S.stage, 11), all = S.stage > 11, l = level(), a = need(l), z = need(l + 1);
+    window.Story?.stop(); B = null; const d = today(), all = S.stage > 11, i = all ? KING : S.stage, l = level(), a = need(l), z = need(l + 1);
     show('home', `<div class="row"><button class="ghost who" data-a="who"><b>${esc(S.nick)}</b><small>${title(l)} · 레벨 ${l}</small><span class="track"><i style="width:${(S.xp - a) / (z - a) * 100}%"></i></span></button><span class="chip gold">${S.pts}점</span><button class="ghost" data-a="mute" aria-label="소리 켜고 끄기">${D.snd ? '🔊' : '🔇'}</button></div>
-      <div class="stage"><span class="chip place">${PLACE[Math.floor(i / 4)]} ${Math.min(S.stage, 12)}/12</span><img class="mon ${aura(i)}" src="${mimg(i)}" alt="${MON[i][0]}">${S.pet >= 0 ? `<img class="pet" src="${mimg(S.pet)}" alt="동료 ${MON[S.pet][0]}">` : ''}<img class="hero" src="img/hero_ready.webp" alt=""></div>
-      <p class="tip">${all ? '모두 이겼어요! 도감에서 별을 더 모아요' : iga(`${MON[i][0]}이(가) 나타났다!`)}</p>
+      <div class="stage"><span class="chip place">${all ? '최종대장' : `${PLACE[zone(i)]} ${S.stage}/12`}</span><img class="mon ${aura(i)}" src="${mimg(i)}" alt="${mi(i)[0]}">${S.pet >= 0 ? `<img class="pet" src="${mimg(S.pet)}" alt="동료 ${mi(S.pet)[0]}">` : ''}<img class="hero" src="img/hero_ready.webp" alt=""></div>
+      ${all ? `<button class="main king" data-a="start" data-s="king">${mi(i)[0]}${star(i) ? '에게 다시 도전!' : '에게 도전!'}<small>${SUBS.map(k => SN[k]).join(' → ')} 3단계</small></button>` : `<p class="tip">${iga(`${mi(i)[0]}이(가) 나타났다!`)}</p>`}
       <div class="go">${SUBS.map(k => `<button class="s-${k}" data-a="start" data-s="${k}">${SN[k]}<small>${met(d, k) ? '목표 완료!' : `${Math.floor(d[k] / 60)}분 / ${S.goal[k]}분`}</small><span class="track"><i style="width:${Math.min(100, d[k] / (S.goal[k] * .6))}%"></i></span></button>`).join('')}</div>
+      <div class="go more">${kid() ? `<button class="s-hg" data-a="start" data-s="hg">한글<small>익힌 낱말 ${Object.keys(HGW).filter(w => S.words[w]?.box >= 3).length}개</small></button>${window.Story?.count ? '<button class="s-story" data-a="story">동화<small>눌러서 들어요</small></button>' : ''}` : `<button class="s-lib" data-b="shelf">도서관<small>읽은 이야기 ${LIB.count()}/${LIB.total}편</small></button>`}</div>
       <div class="nav"><button class="ghost" data-a="map">도감·동료</button><button class="ghost" data-a="shop">보상 가게</button><button class="ghost" data-a="parent">보호자</button></div>`, 'home', bg(i));
-    FX.mount($('.stage'), Math.floor(i / 4)); music('calm');
+    FX.mount($('.stage'), zone(i)); music('calm');
   }
 
   /* ---------- 도감 ---------- */
   function map() {
-    show('map', head('몬스터 도감') + `<p class="dim">이긴 몬스터와 다시 싸우면 별을 5개까지 모아요. 3개면 각성, 5개면 전설이 돼요. 이긴 몬스터는 동료로 데려갈 수 있어요.</p>` + PLACE.map((p, z) => `<h2>${p}</h2><div class="map">${MON.slice(z * 4, z * 4 + 4).map((m, j) => { const i = z * 4 + j, open = i <= S.stage; return `<button class="${i > S.stage ? 'lock' : i === S.stage ? 'next' : ''}" data-a="mon" data-i="${i}" ${open ? '' : 'disabled'}><img class="${aura(i)}" src="${mimg(i)}" alt=""><span>${S.pet === i ? '♥ ' : ''}${open ? m[0] : '???'}</span><span class="gold">${'★'.repeat(S.stars[i])}${'☆'.repeat(5 - S.stars[i])}</span></button>`; }).join('')}</div>`).join(''), 'scroll');
+    show('map', head('몬스터 도감') + `<p class="dim">이긴 몬스터와 다시 싸우면 별을 5개까지 모아요. 3개면 각성, 5개면 전설이 돼요. 이긴 몬스터는 동료로 데려갈 수 있어요.</p>` + PLACE.map((p, z) => `<h2>${p}</h2><div class="map">${MON.slice(z * 4, z * 4 + 4).map((m, j) => { const i = z * 4 + j, open = i <= S.stage; return `<button class="${i > S.stage ? 'lock' : i === S.stage ? 'next' : ''}" data-a="mon" data-i="${i}" ${open ? '' : 'disabled'}><img class="${aura(i)}" src="${mimg(i)}" alt=""><span>${S.pet === i ? '♥ ' : ''}${open ? m[0] : '???'}</span><span class="gold">${'★'.repeat(S.stars[i])}${'☆'.repeat(5 - S.stars[i])}</span></button>`; }).join('')}</div>`).join('') + `<h2>최종대장</h2><button class="kingcard ${S.stage > 11 ? '' : 'lock'}" data-a="mon" data-i="${KING}" ${S.stage > 11 ? '' : 'disabled'}><img class="${aura(KING)}" src="${mimg(KING)}" alt=""><span><b>${S.pet === KING ? '♥ ' : ''}${S.stage > 11 ? mi(KING)[0] : '???'}</b><small>${S.stage > 11 ? mi(KING)[1] : '12마리를 모두 이기면 나타나요'}</small><span class="gold">${'★'.repeat(star(KING))}${'☆'.repeat(5 - star(KING))}</span></span></button>`, 'scroll');
   }
-  function mon(i) { const own = S.stars[i] > 0; modal(`<div style="text-align:center"><img class="${aura(i)}" src="${mimg(i)}" alt="" style="height:150px"><h2>${MON[i][0]}</h2><p class="dim">${MON[i][1]}</p><p><b class="gold">${pw(i)[0]} 동료</b> ${pw(i)[1]}</p></div>
-    ${own ? (S.pet === i ? '<p class="gold" style="text-align:center">지금 함께 다니는 동료예요</p>' : '<button class="main" data-m="pet">동료로 데려가기</button>') : ''}<div class="go">${SUBS.map(k => `<button class="s-${k}" data-m="${k}">${SN[k]}<small>${SM[k]}</small></button>`).join('')}</div><button class="ghost" data-m="x">닫기</button>`,
-    { ...Object.fromEntries(SUBS.map(k => [k, () => start(k, i)])), pet: () => { S.pet = i; save(); sfx.win(); map(); toast(`${MON[i][0]}와 함께 가요`.replace(/(.)와 /, (_, c) => c + ((c.charCodeAt(0) - 44032) % 28 ? '과 ' : '와 '))); } }); }
+  function mon(i) { const own = star(i) > 0; modal(`<div style="text-align:center"><img class="${aura(i)}" src="${mimg(i)}" alt="" style="height:150px"><h2>${mi(i)[0]}</h2><p class="dim">${mi(i)[1]}</p><p><b class="gold">${pw(i)[0]} 동료</b> ${pw(i)[1]}</p></div>
+    ${own ? (S.pet === i ? '<p class="gold" style="text-align:center">지금 함께 다니는 동료예요</p>' : '<button class="main" data-m="pet">동료로 데려가기</button>') : ''}${i === KING ? '<button class="main" data-m="king">3단계 결투 시작</button>' : `<div class="go">${SUBS.map(k => `<button class="s-${k}" data-m="${k}">${SN[k]}<small>${SM[k]}</small></button>`).join('')}</div>`}<button class="ghost" data-m="x">닫기</button>`,
+    { ...Object.fromEntries(SUBS.map(k => [k, () => start(k, i)])), king: () => start('king'), pet: () => { S.pet = i; save(); sfx.win(); map(); toast(`${mi(i)[0]}와 함께 가요`.replace(/(.)와 /, (_, c) => c + ((c.charCodeAt(0) - 44032) % 28 ? '과 ' : '와 '))); } }); }
 
   /* ---------- 가게 ---------- */
   function shop() {
@@ -104,17 +109,17 @@
 
   /* ---------- 보호자 ---------- */
   function parent() {
-    const w = week(), tot = x => x ? SUBS.reduce((a, k) => a + (x[k] || 0), 0) / 60 : 0, mx = Math.max(SUBS.reduce((a, k) => a + S.goal[k], 0), ...w.map(x => tot(x[2]))), done = w.filter(x => x[2]?.done).length, d = today();
-    const names = { ...Object.fromEntries(Object.entries(M()).map(([k, v]) => [k, v.name])), eng: '영어 낱말', ...(kid() ? {} : { sent: '영어 문장' }), hz: '한자', ...(kid() ? {} : { kw: '낱말 뜻' }) };
+    const w = week(), tot = x => x ? [...SUBS, 'hg', 'read'].reduce((a, k) => a + (x[k] || 0), 0) / 60 : 0, mx = Math.max(SUBS.reduce((a, k) => a + S.goal[k], 0), ...w.map(x => tot(x[2]))), done = w.filter(x => x[2]?.done).length, d = today();
+    const names = { ...Object.fromEntries(Object.entries(M()).map(([k, v]) => [k, v.name])), eng: '영어 낱말', ...(kid() ? {} : { sent: '영어 문장' }), hz: '한자', ...(kid() ? { hg: '한글 낱말' } : { kw: '낱말 뜻' }) };
     const weak = Object.entries(S.words).filter(([, v]) => v.no > 0 && v.box < 3).sort((a, b) => b[1].no - a[1].no).slice(0, 10);
-    show('parent', head(`${esc(S.nick)} 기록`) + `<div class="panel"><h2>오늘</h2><p>${SUBS.map(k => `${SN[k]} ${Math.floor(d[k] / 60)}분`).join(', ')} · ${d.n}문제 중 ${d.ok}개 정답</p></div>
+    show('parent', head(`${esc(S.nick)} 기록`) + `<div class="panel"><h2>오늘</h2><p>${SUBS.map(k => `${SN[k]} ${Math.floor(d[k] / 60)}분`).join(', ')}, ${kid() ? `한글 ${Math.floor((d.hg || 0) / 60)}분` : `독서 ${Math.floor((d.read || 0) / 60)}분`} · ${d.n}문제 중 ${d.ok}개 정답</p></div>
       <div class="panel"><h2>이번 주 (목표 달성 ${done}일)</h2><div class="days">${w.map(([, n, x]) => { const t = Math.round(tot(x)); return `<div class="${x?.done ? 'done' : ''}"><span>${t || ''}</span><i style="height:${t / mx * 78}px"></i><span>${n}</span></div>`; }).join('')}</div><p class="dim">막대는 공부한 분입니다. 노란색은 목표를 채운 날입니다.${done >= 5 ? ` 5일을 채웠습니다. 큰 보상: ${esc(S.big)}` : ''}</p></div>
       <div class="panel"><h2>과목별 실력</h2><table><tr><th>내용</th><th>푼 문제</th><th>정답률</th><th>단계</th></tr>${Object.entries(names).map(([k, n]) => { const t = S.topic[k]; return `<tr><td>${n}</td><td>${t?.n || 0}</td><td>${t?.n ? Math.round(t.ok / t.n * 100) + '%' : '-'}</td><td>${M()[k] ? t?.lv || 1 : '-'}</td></tr>`; }).join('')}</table></div>
-      <div class="panel"><h2>자주 틀린 낱말</h2><p>${weak.length ? weak.map(([k]) => `${k}(${byW[k]?.k || H[k]?.n || KHB[k]?.n || KW[k]?.z || ''})`).join(', ') : '아직 없습니다.'}</p><p class="dim">익힌 낱말 ${Object.values(S.words).filter(x => x.box >= 3).length}개 / 만난 낱말 ${Object.keys(S.words).length}개</p></div>
+      <div class="panel"><h2>자주 틀린 낱말</h2><p>${weak.length ? weak.map(([k]) => `${k}(${byW[k]?.k || H[k]?.n || KHB[k]?.n || HGW[k]?.e || KW[k]?.z || ''})`).join(', ') : '아직 없습니다.'}</p><p class="dim">익힌 낱말 ${Object.values(S.words).filter(x => x.box >= 3).length}개 / 만난 낱말 ${Object.keys(S.words).length}개</p></div>
       <div class="panel" style="display:grid;gap:10px"><h2>목표와 보상 바꾸기</h2>${SUBS.map(k => `<div class="row"><label for="g_${k}">${SN[k]} 하루 몇 분</label><input class="n" id="g_${k}" inputmode="numeric" maxlength="2" value="${S.goal[k]}"></div>`).join('')}
       ${S.shop.map((x, i) => `<div class="row"><input id="sn${i}" maxlength="16" value="${esc(x.n)}" aria-label="보상 이름 ${i + 1}"><input class="n" id="sc${i}" inputmode="numeric" maxlength="5" value="${x.c}" aria-label="점수 ${i + 1}"></div>`).join('')}
       <label>일주일에 5일 채우면 줄 큰 보상<input id="big" maxlength="20" value="${esc(S.big)}"></label><button class="main" data-a="savep">저장</button></div>
-      <div class="row"><button class="ghost" data-a="mus">배경 음악 ${D.mus ? '켜짐' : '꺼짐'}</button><button class="ghost" data-a="reset">이 아이 기록 지우기</button></div><p class="dim">버전 ${VER} · 그림은 AI로 만들었습니다.${voice ? '' : ' 이 기기에는 영어 음성이 없어 듣기 문제가 나오지 않습니다.'}</p>`, 'scroll');
+      <div class="row"><button class="ghost" data-a="mus">배경 음악 ${D.mus ? '켜짐' : '꺼짐'}</button><button class="ghost" data-a="reset">이 아이 기록 지우기</button></div><p class="dim">버전 ${VER} · 그림${kid() && window.Story?.count ? '과 동화 목소리는' : '은'} AI로 만들었습니다.${voice ? '' : ' 이 기기에는 영어 음성이 없어 듣기 문제가 나오지 않습니다.'}</p>`, 'scroll');
   }
   function saveP() {
     const n = (id, a, b) => { const v = Number($(id).value); return Number.isInteger(v) && v >= a && v <= b ? v : null; };
@@ -126,9 +131,10 @@
 
   /* ---------- 문제 고르기 ---------- */
   const again = q => { const c = JSON.stringify(q); return { ...q, make: () => { const x = JSON.parse(c); if (x.opts) x.opts = shuffle(x.opts); return x; } }; };
-  const units = sub => sub === 'eng' ? WORDS.map(t => t.list.map(x => x.w)) : kid() ? Array.from({ length: 12 }, (_, i) => KH.slice(i ? 1 + i * 2 : 0, 3 + i * 2).map(x => x.c)) : HZ.map(u => u.keys);
+  const units = sub => sub === 'hg' ? HG.map(u => u.list.map(x => x.w)) : sub === 'eng' ? WORDS.map(t => t.list.map(x => x.w)) : kid() ? Array.from({ length: 12 }, (_, i) => KH.slice(i ? 1 + i * 2 : 0, 3 + i * 2).map(x => x.c)) : HZ.map(u => u.keys);
   function build(sub, w) {
     const box = S.words[w]?.box || 0, can = voice && D.snd;
+    if (sub === 'hg') return C.hg(w, C.hgKind(box, B.power, vko && D.snd));
     if (kid()) return sub === 'eng' ? C.keng(w, can ? 'hear' : 'read') : C.kkor(w, B.power ? pick(['n2c', 'c2n']) : box === 0 ? 'hint' : pick(['n2c', 'c2n']));
     if (sub === 'eng') return C.eng(w, pick((box === 0 ? ['pic', 'mean'] : ['pic', 'mean', 'hear', 'miss']).slice(box >= 3 ? 1 : 0).filter(k => k !== 'hear' || can)));
     return C.kor(w, H[w] ? pick(box === 0 ? ['c2n', 'n2c'] : ['c2n', 'n2c', 'has', 'has']) : pick(box === 0 ? ['mean', 'which'] : ['mean', 'mean', 'which']));
@@ -146,36 +152,47 @@
     if (B.power && !kid()) { const c = known.filter(([w, v]) => v.box >= 1 && (B.sub === 'eng' ? w.length >= 3 && w.length <= 8 : KW[w])); if (c.length) { const w = pick(c)[0]; return again(B.sub === 'eng' ? C.eng(w, 'spell') : C.kor(w, 'make')); } }
     if (B.sub === 'eng' && !kid()) { const o = SENT.filter(x => x.from <= B.top && x !== B.lastS); if (B.n > 2 && o.length && Math.random() < .2) { const x = B.lastS = pick(o); return { ...C.sent(x), make: () => C.sent(x) }; } }
     const rev = known.filter(([, v]) => v.due <= dn).sort((a, b) => a[1].box - b[1].box), news = US.slice(0, B.top + 1).flat().filter(w => !S.words[w]); let w;
-    if (news.length && B.news < (kid() ? 2 : 4) && (!rev.length || B.n % 3 === 0)) { w = news[0]; B.news++; S.words[w] = { box: 0, due: dn, n: 0, no: 0 }; B.intro = w; }
+    if (!B.king && news.length && B.news < (kid() ? 2 : 4) && (!rev.length || B.n % 3 === 0)) { w = news[0]; B.news++; S.words[w] = { box: 0, due: dn, n: 0, no: 0 }; B.intro = w; }
     else w = rev.length ? pick(rev.slice(0, 5))[0] : known.length ? pick(known)[0] : pick(US[0]);
     B.recent = [w, ...B.recent].slice(0, 4); const mk = () => build(B.sub, w); return { ...mk(), make: mk };
   }
 
   /* ---------- 전투 ---------- */
   function start(sub, i = Math.min(S.stage, 11)) {
-    const bs = i % 4 === 3, hp = kid() ? 14 + i + S.stars[i] * 2 + (bs ? 4 : 0) : 24 + i * 2 + S.stars[i] * 3 + (bs ? 8 : 0);
-    B = { sub, i, top: Math.min(S.stage, 11), hp, max: hp, heart: 5, combo: 0, best: 0, orb: 0, power: false, n: 0, ok: 0, again: [], recent: [], news: 0, miss: [], sec: 0, lock: true, id: Math.random(), pet: S.pet, pt: S.pet >= 0 ? S.pet % 4 : -1, l0: level() }; B.om = B.pt === 1 ? 3 : 4; B.guard = B.pt === 2; music(i % 4 === 3 ? 'boss' : 'fight');
+    if (sub === 'king') { if (S.stage < 12) return home(); i = KING; sub = SUBS[0]; }
+    const king = i === KING, bs = isBoss(i), hp = king ? (kid() ? 36 : 90) + star(i) * (kid() ? 3 : 6) : kid() ? 14 + i + S.stars[i] * 2 + (bs ? 4 : 0) : 24 + i * 2 + S.stars[i] * 3 + (bs ? 8 : 0);
+    B = { sub, i, top: Math.min(S.stage, 11), hp, max: hp, heart: 5, combo: 0, best: 0, orb: 0, power: false, n: 0, ok: 0, again: [], recent: [], news: 0, miss: [], sec: 0, lock: true, id: Math.random(), pet: S.pet, pt: S.pet >= 0 ? S.pet % 4 : -1, l0: level(), king, ph: 0 }; B.om = B.pt === 1 ? 3 : 4; B.guard = B.pt === 2; music(bs ? 'boss' : 'fight');
     show('battle', `<div class="row"><button class="ghost" data-a="quit" aria-label="그만하기">✕</button><span class="chip" id="ht"></span><span class="chip" id="cb"></span></div>
-      <div class="hp"><div class="row" style="font-weight:800;margin-bottom:4px"><span>${MON[i][0]} <span class="gold">${'★'.repeat(S.stars[i])}</span></span><span id="hn"></span></div><div class="track"><i id="hb"></i></div></div>
-      <div class="stage"><i class="shade"></i><img class="mon ${aura(i)}" id="mon" src="${mimg(i)}" alt="${MON[i][0]}">${B.pet >= 0 ? `<img class="pet" id="pet" src="${mimg(B.pet)}" alt="동료">` : ''}<img class="hero" id="hero" src="img/hero_ready.webp" alt=""></div>
-      <div class="q" id="q" aria-live="polite"></div><div class="ans" id="ans"></div>
+      <div class="hp"><div class="row" style="font-weight:800;margin-bottom:4px"><span>${mi(i)[0]} <span class="gold">${'★'.repeat(star(i))}</span></span><span id="hn"></span></div><div class="track ${king ? 'three3' : ''}"><i id="hb"></i></div></div>
+      <div class="stage"><i class="shade"></i><img class="mon ${aura(i)}" id="mon" src="${mimg(i)}" alt="${mi(i)[0]}">${B.pet >= 0 ? `<img class="pet" id="pet" src="${mimg(B.pet)}" alt="동료">` : ''}<img class="hero" id="hero" src="img/hero_ready.webp" alt=""></div>
+      ${king ? '<div class="phs" id="phs"></div>' : ''}<div class="q" id="q" aria-live="polite"></div><div class="ans" id="ans"></div>
       <div class="pow"><span class="orbs" id="orbs"></span><button id="pw" data-a="pow">필살기</button></div>`, `bt b-${sub}`, bg(i));
-    FX.mount($('.stage'), Math.floor(i / 4)); const boss = i % 4 === 3, id = B.id; hud();
-    $('.stage').insertAdjacentHTML('beforeend', `<div class="ban ${boss ? 'boss' : ''}">${boss ? '<small>대장 등장!</small>' : ''}${MON[i][0]}</div>`); $('#mon').classList.add('enter'); if (boss) { sfx.pow(); FX.thunder($('#mon')); FX.shake($('.sc'), true); }
+    FX.mount($('.stage'), zone(i)); const boss = bs, id = B.id; hud();
+    $('.stage').insertAdjacentHTML('beforeend', `<div class="ban ${boss ? 'boss' : ''}">${boss ? `<small>${king ? '최종대장 등장!' : '대장 등장!'}</small>` : ''}${mi(i)[0]}</div>`); $('#mon').classList.add('enter'); if (boss) { sfx.pow(); FX.thunder($('#mon')); FX.shake($('.sc'), true); }
     setTimeout(() => { if (B?.id !== id || view !== 'battle') return; $('.ban')?.remove(); $('#mon').classList.remove('enter'); ask(); }, boss ? 1700 : 1000);
   }
+  // 마왕전: 체력 3분의 1마다 과목이 바뀐다
+  const floorHp = () => B.king && B.ph < 2 ? B.max / 3 * (2 - B.ph) : 0;
+  function phase() {
+    B.ph++; B.sub = SUBS[B.ph]; B.again = []; B.last = null; B.lock = true; const id = B.id, up = B.heart < 5, last = B.ph === 2; if (up) B.heart++;
+    const sc = $('.sc'); SUBS.forEach(k => sc.classList.toggle('b-' + k, k === B.sub)); $('#q').innerHTML = ''; $('#ans').innerHTML = ''; hud();
+    if (last) { B.rage = true; $('#mon').classList.add('rage'); sc.classList.add('raging'); }
+    $('.stage').insertAdjacentHTML('beforeend', `<div class="ban boss"><small>${last ? '마지막 단계!' : `${B.ph + 1}단계!`}${up ? ' 하트 +1' : ''}</small>${SN[B.sub]} ${SM[B.sub]}</div>`); sfx.pow(); FX.thunder($('#mon')); FX.shake(sc, true);
+    setTimeout(() => { if (B?.id !== id || view !== 'battle') return; $('.ban')?.remove(); ask(); }, 1700);
+  }
   function hud() {
+    if (B.king) $('#phs').innerHTML = SUBS.map((k, j) => `<span class="s-${k} ${j === B.ph ? 'now' : j < B.ph ? 'won' : ''}">${j < B.ph ? '✓ ' : ''}${SN[k]}</span>`).join('');
     $('#ht').innerHTML = `<span style="color:var(--bad)">${'♥'.repeat(B.heart)}</span><span class="dim">${'♡'.repeat(5 - B.heart)}</span>${B.guard ? ' 🛡️' : ''}`; $('#cb').textContent = B.combo > 1 ? `${B.combo}연속!` : `${B.ok}개 정답`;
     $('#hn').textContent = `${B.hp} / ${B.max}`; $('#hb').style.width = B.hp / B.max * 100 + '%'; $('#orbs').innerHTML = Array.from({ length: B.om }, (_, i) => `<i class="${i < B.orb ? 'on' : ''}"></i>`).join('');
     const p = $('#pw'); p.disabled = B.orb < B.om || B.power || B.lock; p.className = B.orb >= B.om && !B.power ? 'on' : ''; p.textContent = B.power ? '필살기 문제! 맞히면 큰 공격' : B.orb >= B.om ? '필살기 쓰기' : `필살기까지 ${B.om - B.orb}개`;
   }
-  const btn = v => { const m = /^(\d+)\/(\d+)$/.exec(v); return `<button data-a="ans" data-v="${esc(v)}" class="${v.length > 7 ? 'long' : ''}">${m ? C.frac(m[1], m[2]) : esc(v)}</button>`; };
+  const btn = v => { const m = /^(\d+)\/(\d+)$/.exec(v); return `<button data-a="ans" data-v="${esc(v)}" class="${v.length > 7 ? 'long' : ''} ${/^[가-힣]{4,}$/.test(v) ? 'w4' : ''}">${m ? C.frac(m[1], m[2]) : esc(v)}</button>`; };
   function ask() {
     B.intro = null; const q = B.q = nextQ();
     if (B.intro) {
-      const w = B.intro, e = byW[w], z = H[w] || KHB[w], k = KW[w]; B.lock = true; hud(); $('#q').innerHTML = '<small>새 주문을 배워요</small>'; $('#ans').innerHTML = '';
-      const body = e ? `<div class="em">${e.e}</div><div class="en">${e.w}</div><p>${e.k}</p>` : z ? `<div class="hz">${w}</div><p class="em sm">${/^\d/.test(z.e) ? '' : z.e}</p><div class="en">${z.n}</div>${H[w] ? `<p class="dim">${H[w].words.join(', ')}</p>` : ''}` : `<div class="en">${k.k}</div><p class="gold" style="font-size:26px">${k.z}</p><p>${k.d}</p><p class="dim">${[...k.z].filter(c => H[c]).map(c => `${c} ${H[c].n}`).join(', ')}</p>`;
-      const talk = () => e ? say(e.w) : say(z ? z.n : `${k.k}. ${k.d}`, true);
+      const w = B.intro, e = byW[w], z = H[w] || KHB[w], g = B.sub === 'hg' && HGW[w], k = KW[w]; B.lock = true; hud(); $('#q').innerHTML = '<small>새 주문을 배워요</small>'; $('#ans').innerHTML = '';
+      const body = g ? `<div class="em">${g.e}</div><div class="en">${w}</div>` : e ? `<div class="em">${e.e}</div><div class="en">${e.w}</div><p>${e.k}</p>` : z ? `<div class="hz">${w}</div><p class="em sm">${/^\d/.test(z.e) ? '' : z.e}</p><div class="en">${z.n}</div>${H[w] ? `<p class="dim">${H[w].words.join(', ')}</p>` : ''}` : `<div class="en">${k.k}</div><p class="gold" style="font-size:26px">${k.z}</p><p>${k.d}</p><p class="dim">${[...k.z].filter(c => H[c]).map(c => `${c} ${H[c].n}`).join(', ')}</p>`;
+      const talk = () => e ? say(e.w) : say(g ? w : z ? z.n : `${k.k}. ${k.d}`, true);
       modal(`<div class="new"><p class="gold">새 마법 주문!</p>${body}</div>${(e ? voice : vko) && D.snd ? '<button data-m="t">🔊 다시 듣기</button>' : ''}<button class="main" data-m="y">기억했어요</button>`, { t: () => { talk(); return false; }, y: () => put(q) }); talk(); save(); return;
     }
     put(q);
@@ -183,7 +200,7 @@
   function put(q) {
     B.lock = false; B.t0 = Date.now(); $('#q').innerHTML = q.q + (kid() && q.ask && vko && D.snd ? `<button class="spk ask" data-ko="${esc(q.ask)}" aria-label="문제 다시 듣기">🔊</button>` : ''); const a = $('#ans');
     if (q.kind === 'spell') { B.typed = []; a.className = 'ans spell'; a.innerHTML = `<div class="slots">${[...q.ans].map(() => '<i></i>').join('')}</div><div class="tiles">${q.tiles.map((c, i) => `<button data-a="tile" data-i="${i}">${c}</button>`).join('')}</div>`; }
-    else { a.className = `ans ${q.list ? 'list' : ''} ${q.big ? 'bigo' : ''} ${q.opts.length === 3 ? 'three' : ''}`; a.innerHTML = q.opts.map(btn).join(''); }
+    else { a.className = `ans ${q.word ? 'word' : ''} ${q.list ? 'list' : ''} ${q.big ? 'bigo' : ''} ${q.opts.length === 3 ? 'three' : ''}`; a.innerHTML = q.opts.map(btn).join(''); }
     hud(); if (q.say) say(q.say); else if (q.ask && kid()) say(q.ask, true);
   }
   function tile(b) {
@@ -191,7 +208,7 @@
     if (B.typed.length === B.q.ans.length) answer(B.typed.join(''));
   }
   function record(q, ok, sec) {
-    const d = today(); d[q.sub] += sec; d.n++; if (ok) d.ok++; B.sec += sec;
+    const d = today(); d[q.sub] = (d[q.sub] || 0) + sec; d.n++; if (ok) d.ok++; B.sec += sec;
     const t = S.topic[q.topic] ||= { n: 0, ok: 0, rec: [], lv: 1, run: [] }; t.n++; if (ok) t.ok++; t.rec = [...t.rec, ok ? 1 : 0].slice(-10); t.run = [...t.run, ok ? 1 : 0].slice(-6);
     if (M()[q.topic]) { const s = t.run.reduce((a, b) => a + b, 0); if (t.run.length >= 6 && s >= 5 && t.lv < 3) { t.lv++; t.run = []; } else if (t.run.length >= 5 && s <= 2 && t.lv > 1) { t.lv--; t.run = []; } }
     if (q.w) { const w = S.words[q.w] ||= { box: 0, due: 0, n: 0, no: 0 }; w.n++; if (!ok) { w.no++; w.box = 0; w.due = dnum(); } else if (!q.re && w.due <= dnum()) { w.box = Math.min(5, w.box + 1); w.due = dnum() + DAYBOX[w.box]; } }
@@ -205,15 +222,15 @@
     if (q.kind !== 'spell') $('#ans').querySelectorAll('button').forEach(x => { if (x.dataset.v === q.ans) x.classList.add('ok'); else if (x === b) x.classList.add('no'); });
     if (ok) {
       B.ok++; B.combo++; B.best = Math.max(B.best, B.combo); const big = B.power, dm = (big ? 6 : B.combo >= 3 ? 3 : 2) + (B.pt === 3 ? 1 : 0) + Math.min(3, Math.floor((B.l0 - 1) / 5)); B.power = false; if (!big) B.orb = Math.min(B.om, B.orb + 1);
-      B.hp = Math.max(0, B.hp - dm); if (B.pt === 0 && B.combo % 5 === 0 && B.heart < 5) { B.heart++; toast(`${MON[B.pet][0]}의 회복! 하트 +1`); }
-      const rage = B.i % 4 === 3 && !B.rage && B.hp > 0 && B.hp <= B.max / 2; if (rage) B.rage = true; big ? sfx.pow() : sfx.ok(); if (q.after) say(q.after); else if (q.kind === 'spell') byW[q.w] ? say(q.w) : say(q.w, true);
+      const fl = floorHp(); B.hp = Math.max(fl, B.hp - dm); const turnPh = fl > 0 && B.hp === fl; if (B.pt === 0 && B.combo % 5 === 0 && B.heart < 5) { B.heart++; toast(`${mi(B.pet)[0]}의 회복! 하트 +1`); }
+      const rage = !B.king && B.i % 4 === 3 && !B.rage && B.hp > 0 && B.hp <= B.max / 2; if (rage) B.rage = true; big ? sfx.pow() : sfx.ok(); if (q.koAfter) say(q.koAfter, true); else if (q.after) say(q.after); else if (q.kind === 'spell') byW[q.w] ? say(q.w) : say(q.w, true);
       $('#hero').src = 'img/hero_cast.webp'; $('#hero').classList.add('cast'); if ($('#pet')) { $('#pet').classList.add('cast'); if (B.pt === 3) FX.cast($('#pet'), $('#mon'), 'pow', 0, () => {}); }
       if (big) { st.classList.add('dark'); FX.thunder($('#mon')); }
-      FX.cast($('#hero'), $('#mon'), big ? 'pow' : q.sub, B.combo, () => { if (!B || B.id !== id || B.n !== turn || !B.lock || view !== 'battle') return; const dead = !B.hp; $('#mon').classList.add(dead ? 'die' : 'hit'); FX.shake($('.sc'), big || dead); if (rage) { $('#mon').classList.add('rage'); $('.sc').classList.add('raging'); FX.thunder($('#mon')); toast(`${MON[B.i][0]} 분노! 이기면 보너스 +10점`); } if (dead) { FX.slow(.35); FX.burst($('#mon'), 'pow', 140); }
+      FX.cast($('#hero'), $('#mon'), big ? 'pow' : q.sub, B.combo, () => { if (!B || B.id !== id || B.n !== turn || !B.lock || view !== 'battle') return; const dead = !B.hp; $('#mon').classList.add(dead ? 'die' : 'hit'); FX.shake($('.sc'), big || dead); if (rage) { $('#mon').classList.add('rage'); $('.sc').classList.add('raging'); FX.thunder($('#mon')); toast(`${mi(B.i)[0]} 분노! 이기면 보너스 +10점`); } if (dead) { FX.slow(.35); FX.burst($('#mon'), 'pow', 140); }
         st.insertAdjacentHTML('beforeend', `<div class="dmg ${big ? 'huge' : ''}">${dm}${B.combo > 2 ? `<small>${B.combo}연속!</small>` : ''}</div>`); hud(); });
-      later(() => { document.querySelectorAll('.dmg').forEach(x => x.remove()); st.classList.remove('dark'); $('#mon').classList.remove('hit'); $('#hero').classList.remove('cast'); $('#pet')?.classList.remove('cast'); $('#hero').src = 'img/hero_ready.webp'; B.hp ? ask() : end(true); }, B.hp ? (big ? 1600 : 1150) : 1900);
+      later(() => { document.querySelectorAll('.dmg').forEach(x => x.remove()); st.classList.remove('dark'); $('#mon').classList.remove('hit'); $('#hero').classList.remove('cast'); $('#pet')?.classList.remove('cast'); $('#hero').src = 'img/hero_ready.webp'; turnPh ? phase() : B.hp ? ask() : end(true); }, B.hp ? (big ? 1600 : 1150) : 1900);
     } else {
-      const g = B.guard; if (g) { B.guard = false; toast(`${MON[B.pet][0]}의 방어! 하트를 지켰어요`); } else B.heart--; B.combo = 0; B.power = false; sfx.no(); navigator.vibrate?.(120); $('#mon').classList.add('lunge'); setTimeout(() => { if (B?.id === id && view === 'battle') { FX.burst($('#hero'), 'hurt', 30); FX.shake($('.sc')); $('.sc').classList.add('hurt'); } }, 200); if (!B.miss.some(x => x.why === q.why)) B.miss.push(q); B.again.push({ at: B.n + 2, make: q.make }); hud();
+      const g = B.guard; if (g) { B.guard = false; toast(`${mi(B.pet)[0]}의 방어! 하트를 지켰어요`); } else B.heart--; B.combo = 0; B.power = false; sfx.no(); navigator.vibrate?.(120); $('#mon').classList.add('lunge'); setTimeout(() => { if (B?.id === id && view === 'battle') { FX.burst($('#hero'), 'hurt', 30); FX.shake($('.sc')); $('.sc').classList.add('hurt'); } }, 200); if (!B.miss.some(x => x.why === q.why)) B.miss.push(q); B.again.push({ at: B.n + 2, make: q.make }); hud();
       later(() => { $('.sc').classList.remove('hurt'); $('#mon').classList.remove('lunge'); $('.sc').insertAdjacentHTML('beforeend', `<div class="panel why" role="dialog"><h2>괜찮아요, 이렇게 풀어요</h2><p>${q.why}</p><button class="main" data-a="next">알겠어요</button></div>`); if (byW[q.w]) say(q.w); else if (kid()) say(q.why.replace(/<br>/g, ', ').replace(/<[^>]+>|[^가-힣a-zA-Z0-9 .,!?+−×÷]/g, ''), true); }, 700);
     }
   }
@@ -221,14 +238,14 @@
   function usePow() { if (B.lock || B.orb < B.om || B.power) return; B.orb = 0; B.power = true; sfx.pow(); if (B.q.re) B.again.push({ at: B.n, make: B.q.make }); ask(); }
   function askQuit() { modal(`<p>전투를 그만할까요? 푼 문제 기록은 남아요.</p><button class="main" data-m="n">계속하기</button><button class="ghost" data-m="y">그만하기</button>`, { y: home }); }
   function end(win) {
-    const d = today(), { i } = B, first = win && i === S.stage; let p = win ? (d.done && !B.bonus ? 5 : 20) : 5; if (win && B.heart === 5) p += 5; if (win && B.rage) p += 10; const joined = win && S.stars[i] === 0, l1 = level(), awake = win && (S.stars[i] === 2 || S.stars[i] === 4);
-    if (win) { d.wins++; S.stars[i] = Math.min(5, S.stars[i] + 1); if (first) S.stage++; sfx.win(); } if (joined && S.pet < 0) S.pet = i; S.pts += p; save(); music('calm');
-    const boss = first && i % 4 === 3, b = B; view = 'result';
-    show('result', `<h1>${win ? `${MON[i][0]} 격파!` : '조금만 쉬고 다시 해요'}</h1><div class="duo"><img src="img/hero_${win ? 'win' : 'tired'}.webp" alt="">${joined ? `<img class="join" src="${mimg(i)}" alt="">` : ''}</div>
-      <div class="panel"><p class="gold" style="font-size:24px;font-weight:900">+${p}점</p><p>${b.n}문제 중 ${b.ok}개 정답 · 최고 ${b.best}연속</p>${l1 > b.l0 ? `<p class="lvup">레벨 업! ${l1} <small>${title(l1)}</small></p>` : ''}${joined ? `<p><b>${MON[i][0]}</b>, 이제 우리 편! <span class="dim">(${pw(i)[0]} 동료)</span></p>` : ''}${awake ? `<p class="gold">${S.stars[i] === 5 ? `별 5개! 전설의 ${MON[i][0]}!` : `별 3개! ${MON[i][0]} 각성!`}</p>` : ''}${b.bonus ? '<p class="gold">오늘 목표 완료! 보너스 +100점</p>' : ''}${boss ? `<p>${i < 11 ? `${PLACE[(i + 1) / 4]}이(가) 열렸어요!`.replace(/(.)이\(가\)/, (_, c) => c + ((c.charCodeAt(0) - 44032) % 28 ? '이' : '가')) : '모든 몬스터를 이겼어요! 진짜 대마법사예요.'}</p>` : ''}</div>
+    const d = today(), { i } = B, first = win && i === S.stage; let p = win ? (d.done && !B.bonus ? 5 : 20) : 5; if (win && B.heart === 5) p += 5; if (win && B.rage) p += 10; const joined = win && star(i) === 0, l1 = level(), awake = win && (star(i) === 2 || star(i) === 4), king = i === KING; if (king && joined) p += 100;
+    if (win) { d.wins++; S.stars[i] = Math.min(5, star(i) + 1); if (first && !king) S.stage++; sfx.win(); } if (joined && S.pet < 0) S.pet = i; S.pts += p; save(); music('calm');
+    const boss = first && !king && i % 4 === 3, b = B; view = 'result';
+    show('result', `<h1>${win ? `${mi(i)[0]} 격파!` : '조금만 쉬고 다시 해요'}</h1><div class="duo"><img src="img/hero_${win ? 'win' : 'tired'}.webp" alt="">${joined ? `<img class="join" src="${mimg(i)}" alt="">` : ''}</div>
+      <div class="panel"><p class="gold" style="font-size:24px;font-weight:900">+${p}점</p><p>${b.n}문제 중 ${b.ok}개 정답 · 최고 ${b.best}연속</p>${l1 > b.l0 ? `<p class="lvup">레벨 업! ${l1} <small>${title(l1)}</small></p>` : ''}${joined ? `<p><b>${mi(i)[0]}</b>, 이제 우리 편! <span class="dim">(${pw(i)[0]} 동료)</span></p>` : ''}${awake ? `<p class="gold">${S.stars[i] === 5 ? `별 5개! 전설의 ${mi(i)[0]}!` : `별 3개! ${mi(i)[0]} 각성!`}</p>` : ''}${b.bonus ? '<p class="gold">오늘 목표 완료! 보너스 +100점</p>' : ''}${boss ? `<p>${i < 11 ? `${PLACE[(i + 1) / 4]}이(가) 열렸어요!`.replace(/(.)이\(가\)/, (_, c) => c + ((c.charCodeAt(0) - 44032) % 28 ? '이' : '가')) : iga(`하늘이 어두워졌어요. 최종대장 ${mi(KING)[0]}이(가) 깨어났어요!`)}</p>` : ''}${king && joined ? `<p class="gold"><b>최종대장까지 이겼어요!</b> 처음 이긴 보너스 +100점이 들어 있어요.</p>` : ''}</div>
       ${b.miss.length ? `<div class="panel" style="text-align:left"><h2>다시 볼 문제</h2>${b.miss.map(q => `<p style="margin-top:10px;line-height:1.5">${q.sub === 'math' ? `<b>${q.q.replace(/<span class="(bar|cnt|two)".*<\/span>/, '').replace(/<[^>]+>/g, ' ')}</b> <b class="gold">${q.ans}</b><br>` : ''}${q.why}</p>`).join('')}</div>` : ''}
-      ${d.done ? '<p class="dim">오늘 공부는 다 했어요. 눈도 쉬게 해 주세요.</p>' : ''}<button class="main" data-a="start" data-s="${b.sub}">${win ? '다음 전투' : '다시 도전'}</button><button class="ghost" data-a="home">처음으로</button>`, 'scroll res', bg(i));
-    if (win) { FX.mount($('.sc'), Math.floor(i / 4)); FX.burst($('.duo'), 'pow', 120); }
+      ${d.done ? '<p class="dim">오늘 공부는 다 했어요. 눈도 쉬게 해 주세요.</p>' : ''}<button class="main" data-a="start" data-s="${king || boss && i === 11 ? 'king' : b.sub}">${boss && i === 11 ? '최종대장에게 도전' : win && !king ? '다음 전투' : '다시 도전'}</button><button class="ghost" data-a="home">처음으로</button>`, 'scroll res', bg(i));
+    if (win) { FX.mount($('.sc'), zone(i)); FX.burst($('.duo'), 'pow', 120); }
     B = null;
   }
 
@@ -236,12 +253,14 @@
   document.addEventListener('click', e => {
     const s = e.target.closest('[data-say]'); if (s) return say(s.dataset.say); const ko = e.target.closest('[data-ko]'); if (ko) return say(ko.dataset.ko, true);
     const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const a = b.dataset.a;
-    ({ home, map, shop, next, ans: () => answer(b.dataset.v, b), tile: () => tile(b), start: () => { sfx.tap(); start(b.dataset.s); }, mon: () => mon(+b.dataset.i), buy: () => buy(+b.dataset.i), pow: usePow, quit: askQuit,
+    ({ home, map, shop, story: () => Story.list(), next, ans: () => answer(b.dataset.v, b), tile: () => tile(b), start: () => { sfx.tap(); start(b.dataset.s); }, mon: () => mon(+b.dataset.i), buy: () => buy(+b.dataset.i), pow: usePow, quit: askQuit,
       use: () => pin(() => { const c = S.coupons.find(x => String(x.t) === b.dataset.t); if (c) c.used = Date.now(); save(); shop(); toast('쿠폰을 썼어요'); }), parent: () => pin(parent), savep: saveP, who, mute: () => { D.snd = !D.snd; D.mus = D.snd; save(); mode = ''; home(); }, mus: () => { D.mus = !D.mus; save(); mode = ''; clearInterval(mt); mt = 0; music('calm'); parent(); }, lv: () => { pickLv = b.dataset.l; document.querySelectorAll('[data-a=lv]').forEach(x => { x.classList.toggle('main', x === b); x.setAttribute('aria-pressed', x === b); }); },
       reset: () => modal(`<p><b>${esc(S.nick)}</b>의 점수, 도감, 공부 기록을 모두 지울까요? 되돌릴 수 없어요.</p><button class="main" data-m="n">그대로 두기</button><button class="ghost" data-m="y">모두 지우기</button>`, { y: () => { S = D.kids[D.cur] = fresh(S.nick, S.lv); save(); home(); toast('기록을 지웠어요'); } }),
       setup: () => { const n = $('#nick').value.trim(), p = $('#pin')?.value; if (!n) return toast('별명을 적어 주세요'); if (!pickLv) return toast('학습 수준을 골라 주세요'); if (!D.pin && !/^\d{4}$/.test(p)) return toast('비밀번호는 숫자 4자리로 정해 주세요'); if (!D.pin) D.pin = p; D.kids.push(fresh(n, pickLv)); D.cur = D.kids.length - 1; S = D.kids[D.cur]; save(); navigator.storage?.persist?.(); home(); } })[a]?.();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pp') $('#modal .main').click(); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  // 다른 파일(도서관 등)에서 쓰는 통로
+  window.MW = { show, head, save, say, modal, closeM, toast, home, music, sfx, esc, today, dkey, get S() { return S; }, get D() { return D; }, get view() { return view; } };
   home();
 })();
