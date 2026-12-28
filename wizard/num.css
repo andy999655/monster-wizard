@@ -1,0 +1,10 @@
+/* 숫자 놀이 (둘째 앱) */
+.s-num{background:#5530b8;border-color:#c4b0ff}.b-num .ans button{background:#45269a;border-color:#c4b0ff}
+.b-num .ans.bigo button{font-size:46px;font-variant-numeric:tabular-nums}
+.n-top{display:flex;align-items:center;gap:10px}.n-top .spk{min-width:60px;min-height:46px;font-size:24px;padding:2px;background:#5530b8;border-color:#c4b0ff}
+.n-row{display:flex;justify-content:center;align-items:center;gap:6px}.n-row b{min-width:62px;padding:6px 4px;border-radius:12px;background:#ffffff1f;font-size:36px;line-height:1.2}.n-row .hole{background:none;outline:3px dashed var(--gold);outline-offset:-3px;color:var(--gold)}
+.q .spk.n-ear{font-size:44px;min-width:112px;min-height:74px;background:#5530b8;border-color:#c4b0ff}
+.n-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.n-strip i{font-style:normal;font-weight:800;font-size:22px;text-align:center;padding:5px 0;border-radius:8px;background:#ffffff1a}.n-strip .on{background:var(--gold);color:#2a1800}
+.why .n-strip{margin:4px 0 10px}
+@media (max-width:350px){.b-num .pow button{font-size:14px;padding:4px}}
+@media (max-height:680px){.n-row b{min-width:52px;font-size:30px}.b-num .ans.bigo button{font-size:40px}.q .spk.n-ear{min-height:58px;font-size:34px}}

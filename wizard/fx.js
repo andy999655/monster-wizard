@@ -23,7 +23,7 @@
   }
   const spark = (x, y, c, v, l, g = 0) => { const a = rnd(0, 6.3), s = rnd(.2, 1) * v; return { k: 's', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: rnd(1.2, 4), c, t: 0, l: rnd(.5, 1) * l, g }; };
   const at = el => { const a = el.getBoundingClientRect(), b = cv.getBoundingClientRect(); return [a.left - b.left + a.width / 2, a.top - b.top + a.height / 2, a.width, a.height]; };
-  const COL = { math: ['#46b8ff', '#a7efff'], eng: ['#ff8a2a', '#ffd166'], kor: ['#35e08c', '#d2ffe4'], hg: ['#ff6fc8', '#ffd3f0'], pow: ['#ffd166', '#ff5bd8'], hurt: ['#ff4d6d', '#ff9fb0'] };
+  const COL = { math: ['#46b8ff', '#a7efff'], eng: ['#ff8a2a', '#ffd166'], kor: ['#35e08c', '#d2ffe4'], hg: ['#ff6fc8', '#ffd3f0'], num: ['#a48bff', '#e6dcff'], abc: ['#ffe14d', '#fff6c2'], ga: ['#3fe0d8', '#d0fffb'], pow: ['#ffd166', '#ff5bd8'], hurt: ['#ff4d6d', '#ff9fb0'] };
   function burst(x, y, kind, n) { if (!cv) return; const c = COL[kind]; if (calm) n = 8; for (let i = 0; i < n; i++) P.push(spark(x, y, c[i % 2], 160 + n * 3, 1, 240)); P.push({ k: 'glow', x, y, r: 60 + n, c: c[0], t: 0, l: .35 }, { k: 'ring', x, y, r: 60 + n * 1.3, w: 12, c: c[1], t: 0, l: .5 }); if (n > 80) P.push({ k: 'ring', x, y, r: 260, w: 20, c: c[0], t: 0, l: .8 }); }
   function cast(from, to, kind, combo, done) {
     if (!cv) return done(); const [x, y, w] = at(from), [tx, ty] = at(to), c = COL[kind], n = kind === 'pow' ? 5 : Math.min(3, 1 + Math.floor(combo / 3)); let left = n;

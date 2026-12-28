@@ -1,0 +1,9 @@
+/* 잘 듣고 찾기 */
+.s-abc{background:#8a6400;border-color:#ffe14d}.s-ga{background:#0b6a6e;border-color:#6ff0ea}
+.b-abc .ans button{background:#6e5000;border-color:#ffe14d}.b-ga .ans button{background:#0a565c;border-color:#6ff0ea}
+.b-abc .ans.bigo button{font-size:58px;line-height:1.1}.b-ga .ans.bigo:not(.word) button{font-size:54px;line-height:1.1}
+.lsn{width:100%;max-width:220px;min-height:64px;font-size:38px;background:#fff2c9;border-color:var(--gold)}
+.b-ga .why b{font-size:34px;color:var(--gold)}.q .abc{font-size:58px;letter-spacing:6px}.new .en.abc{font-size:76px;letter-spacing:8px}.hz.ga{font-family:inherit;font-weight:900}
+.why b.abc{font-size:28px}
+@media (max-height:680px){.lsn{min-height:52px;font-size:30px}.b-abc .ans.bigo button,.b-ga .ans.bigo:not(.word) button{font-size:46px}.b-ga .why b{font-size:34px;color:var(--gold)}.q .abc{font-size:44px}}
+@media (max-width:350px){.b-abc .pow button,.b-ga .pow button{font-size:14px;padding:4px}}

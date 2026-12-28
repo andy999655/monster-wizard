@@ -45,7 +45,7 @@
     time: { name: '시간', from: 2, gen(l) {
       const h = R(1, 9), m = l === 1 ? R(1, 5) * 5 : R(5, 10) * 5, p = l === 1 ? R(1, 5) * 5 : R(3, 9) * 5, f = t => `${Math.floor(t / 60)}시 ${t % 60 ? t % 60 + '분' : '정각'}`, s = h * 60 + m + p;
       const o = new Set([f(s)]); for (const d of shuffle([10, -10, 5, -5, 60, -60, 40])) if (o.size < 4 && s + d >= 60) o.add(f(s + d));
-      return { topic: 'time', sub: 'math', q: `<small>지금은 ${f(h * 60 + m)}.</small><br>${p}분 뒤는?`, ans: f(s), opts: shuffle([...o]), why: m + p >= 60 ? `${m}분 + ${p}분 = ${m + p}분. 60분은 1시간이니까 ${f(s)}!` : `${m}분 + ${p}분 = ${m + p}분. 그래서 ${f(s)}!` };
+      return { topic: 'time', sub: 'math', q: `<small>지금은 ${f(h * 60 + m)}.</small>${p}분 뒤는?`, ans: f(s), opts: shuffle([...o]), why: m + p >= 60 ? `${m}분 + ${p}분 = ${m + p}분. 60분은 1시간이니까 ${f(s)}!` : `${m}분 + ${p}분 = ${m + p}분. 그래서 ${f(s)}!` };
     } },
     len: { name: '길이', from: 4, gen(l) {
       if (l < 3) { const c = R(2, 19), m = R(1, 9), s = c * 10 + m; return num('len', `${c} cm ${m} mm<br><small>모두 몇 mm일까요?</small>`, s, [c + m, c * 100 + m, s + 10, s - 10], `1 cm = 10 mm. ${c} cm는 ${c * 10} mm니까 ${m} mm를 더해 ${s} mm!`, ' mm'); }
@@ -122,5 +122,5 @@
   }
   const sent = s => ({ topic: 'sent', sub: 'eng', q: `<span class="se">${s.q.replace('___', '<u>&nbsp;?&nbsp;</u>')}</span>`, ans: s.a, opts: shuffle([s.a, ...s.o]), why: `${s.q.replace('___', `<b>${s.a}</b>`)}<br>${s.k}`, after: s.q.replace('___', s.a).replace('—', '.') });
 
-  root.C = { R, pick, shuffle, MATH, WORDS, SENT, all, byW, eng, sent, frac };
+  root.C = { R, pick, shuffle, MATH, WORDS, SENT, all, byW, eng, sent, frac, num, josa, ro };
 })(typeof window === 'undefined' ? globalThis : window);

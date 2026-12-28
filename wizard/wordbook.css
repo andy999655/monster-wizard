@@ -1,0 +1,12 @@
+/* 영어 단어장 */
+.s-words{background:#a33d10;border-color:#ffb36b}
+.wt button{min-height:54px;font-size:18px;padding:6px}.wh{margin-top:4px}.words .main small{display:block;font-size:14px}
+.wg{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.wc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:112px;min-width:0;padding:8px 3px;background:#1a1140ee;border:2px solid #ffb36b;border-radius:8px}
+.wc .we{font-size:36px;line-height:1.2}.wc b{font-size:19px;line-height:1.25}.wc b.lg{font-size:16px}.wc .gold{font-size:14px;letter-spacing:1px}
+.wc.no{border:2px dashed #6d55b8;color:#8d7bc4;font-size:30px;font-weight:800;background:#1a114099}
+.wempty{text-align:center;font-size:18px;line-height:1.6}
+.wcard{text-align:center}.wcard .em{font-size:92px;line-height:1.15}.wcard .en{font-size:42px;font-weight:900;overflow-wrap:anywhere}.wcard .ko{font-size:26px;font-weight:800;color:var(--gold)}
+#modal .two2 button{padding:8px 4px;font-size:16px}
+.wgot{display:grid;gap:8px;font-size:19px;margin-top:8px}
+@media (max-width:350px){.wc b{font-size:16px}.wc b.lg{font-size:13px}}
