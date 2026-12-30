@@ -1,5 +1,5 @@
 (() => {
-  const VER = '1.2.0', ONLY = window.ONLY || '', KEY = 'monster-wizard' + (ONLY ? '-' + ONLY : ''), APP = document.title, { MATH, WORDS, SENT, KMATH, HZ, KH, KHB, H, KW, HG, HGW, LS, byW, R, pick, shuffle, EW, HU, STEP } = C, NUM = window.NUM;
+  const VER = '1.3.0', ONLY = window.ONLY || '', KEY = 'monster-wizard' + (ONLY ? '-' + ONLY : ''), APP = document.title, { MATH, WORDS, SENT, KMATH, HZ, KH, KHB, H, KW, HG, HGW, LS, byW, R, pick, shuffle, EW, HU, STEP } = C, NUM = window.NUM;
   const $ = (s, e = document) => e.querySelector(s), app = $('#app');
   const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const MON = [['젤리핑', '말랑말랑한 수정 젤리'], ['박쥐콩', '큰 귀로 뭐든 듣는 박쥐'], ['돌쿵이', '걸을 때마다 쿵쿵'], ['보라뿔', '수정 동굴의 대장'],
@@ -53,7 +53,7 @@
   const head = t => `<div class="row"><button class="ghost" data-a="home">← 뒤로</button><h2>${t}</h2><span class="chip gold">${S.pts}점</span></div>`;
   // 휴대폰의 뒤로 단추
   history.replaceState({ r: 1 }, ''); history.pushState({ g: 1 }, '');
-  addEventListener('popstate', () => { if (view === 'home' && $('#modal').hidden) { history.back(); return; } history.pushState({ g: 1 }, ''); if (!$('#modal').hidden) { const n = $('#modal .new'); if (n) $('#modal .main').click(); else closeM(); } else if (view === 'battle') askQuit(); else if (view === 'read') LIB.shelf(); else if (view === 'wquiz') WB.list(); else home(); });
+  addEventListener('popstate', () => { if (view === 'home' && $('#modal').hidden) { history.back(); return; } history.pushState({ g: 1 }, ''); if (view === 'arena3d') ARENA.back(view); else if (!$('#modal').hidden) { const n = $('#modal .new'); if (n) $('#modal .main').click(); else closeM(); } else if (view === 'battle') askQuit(); else if (view === 'read') LIB.shelf(); else if (view === 'wquiz') WB.list(); else if (window.ARENA?.back(view)) return; else home(); });
 
   /* ---------- 처음 시작, 아이 고르기 ---------- */
   let pickLv = '';
@@ -79,7 +79,7 @@
       <div class="stage"><span class="chip place">${all ? '최종대장' : `${PLACE[zone(i)]} ${S.stage}/12`}</span><img class="mon ${aura(i)}" src="${mimg(i)}" alt="${mi(i)[0]}">${S.pet >= 0 ? `<img class="pet" src="${mimg(S.pet)}" alt="동료 ${mi(S.pet)[0]}">` : ''}<img class="hero" src="img/hero_ready.webp" alt=""></div>
       ${all ? `<button class="main king" data-a="start" data-s="king">${mi(i)[0]}${star(i) ? '에게 다시 도전!' : '에게 도전!'}<small>${SUBS.map(k => SN[k]).join(' → ')} 3단계</small></button>` : `<p class="tip">${iga(`${mi(i)[0]}이(가) 나타났다!`)}</p>`}
       <div class="go">${SUBS.map(k => `<button class="s-${k}" data-a="start" data-s="${k}">${SN[k]}${kid() ? '' : `<span class="st">${stepOf(k)}단계</span>`}<small>${met(d, k) ? '목표 완료!' : `${Math.floor(d[k] / 60)}분 / ${S.goal[k]}분`}</small><span class="track"><i style="width:${Math.min(100, d[k] / (S.goal[k] * .6))}%"></i></span></button>`).join('')}</div>
-      <div class="go more">${kid() ? `<button class="s-hg" data-a="start" data-s="hg">한글<small>익힌 낱말 ${Object.keys(HGW).filter(w => S.words[w]?.box >= 3).length}개</small></button>${window.Story?.count ? '<button class="s-story" data-a="story">동화<small>눌러서 들어요</small></button>' : ''}</div><div class="go more find"><button class="s-num" data-a="start" data-s="num">숫자<small>${NUM.label(S.topic)}</small></button>${Object.keys(LS).map(k => `<button class="s-${k}" data-a="start" data-s="${k}">${SN[k]}<small>${lsN(k)}/${LS[k].total} 찾음</small></button>`).join('')}` : `<button class="s-lib" data-b="shelf">도서관<small>읽은 이야기 ${LIB.count()}/${LIB.total}편</small></button><button class="s-words" data-wb="tab" data-v="met">영어 단어장<small>${WB.missed() ? `틀린 단어 ${WB.missed()}개` : `모은 단어 ${WB.met()}개`}</small></button>`}</div>
+      <div class="go more">${kid() ? `<button class="s-hg" data-a="start" data-s="hg">한글<small>익힌 낱말 ${Object.keys(HGW).filter(w => S.words[w]?.box >= 3).length}개</small></button>${window.Story?.count ? '<button class="s-story" data-a="story">동화<small>눌러서 들어요</small></button>' : ''}</div><div class="go more find"><button class="s-num" data-a="start" data-s="num">숫자<small>${NUM.label(S.topic)}</small></button>${Object.keys(LS).map(k => `<button class="s-${k}" data-a="start" data-s="${k}">${SN[k]}<small>${lsN(k)}/${LS[k].total} 찾음</small></button>`).join('')}` : `<button class="s-lib" data-b="shelf">도서관<small>읽은 이야기 ${LIB.count()}/${LIB.total}편</small></button><button class="s-words" data-wb="tab" data-v="met">영어 단어장<small>${WB.missed() ? `틀린 단어 ${WB.missed()}개` : `모은 단어 ${WB.met()}개`}</small></button>${ARENA.card()}`}</div>
       <div class="nav"><button class="ghost" data-a="map">도감·동료</button><button class="ghost" data-a="shop">보상 가게</button><button class="ghost" data-a="parent">보호자</button></div>`, 'home', bg(i));
     FX.mount($('.stage'), zone(i)); music('calm');
   }
@@ -225,7 +225,7 @@
     if (B && !kid() && !q.re && SUBS.includes(q.sub)) { const up = STEP.mark(S, q.sub, ok); if (up) { (B.up ||= {})[q.sub] = stepOf(q.sub); if (up > 0) toast(`${SN[q.sub]} ${stepOf(q.sub)}단계로 올라갔어요!`); } }
     const top = NUM.names[q.topic] ? NUM.max : kid() && M()[q.topic] ? 3 : 0; if (top) { const s = t.run.reduce((a, b) => a + b, 0); if (t.run.length >= 6 && s >= 5 && t.lv < top) { t.lv++; t.run = []; if (top === NUM.max) toast(`와! 이제 ${NUM.range(t.lv)}까지 나와요`); } else if (t.run.length >= 5 && s <= 2 && t.lv > 1) { t.lv--; t.run = []; } }
     if (q.w) { const w = S.words[q.w] ||= { box: 0, due: 0, n: 0, no: 0 }; w.n++; if (!ok) { w.no++; delete w.fix; w.box = 0; w.due = dnum(); } else if (!q.re && w.due <= dnum()) { w.box = Math.min(5, w.box + 1); w.due = dnum() + DAYBOX[w.box]; } }
-    if (ok) S.xp += q.re ? 5 : 10;
+    if (ok) S.xp += q.re ? 5 : 10; if (B && !kid()) globalThis.ARENA?.learn(q, ok);
     if (!d.done && SUBS.every(k => met(d, k))) { d.done = true; S.pts += 100; if (B) B.bonus = true; else toast('오늘 목표 완료! 보너스 +100점'); }
     save();
   }
@@ -275,6 +275,6 @@
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'pp') $('#modal .main').click(); });
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   // 다른 파일(도서관 등)에서 쓰는 통로
-  window.MW = { show, head, save, say, modal, closeM, toast, home, music, sfx, esc, today, dkey, dnum, record, get voice() { return voice; }, get S() { return S; }, get D() { return D; }, get view() { return view; } };
+  window.MW = { show, head, save, say, modal, closeM, toast, home, music, sfx, esc, today, dkey, dnum, record, get voice() { return voice; }, get S() { return S; }, get D() { return D; }, get view() { return view; }, set view(v) { view = v; }, get ac() { return ac; } };
   home();
 })();
